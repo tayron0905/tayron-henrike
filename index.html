@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17070d"><meta name="description" content="Tayron + Henrike – unsere Liebe und unsere gemeinsamen Erinnerungen.">
+  <title>Tayron + Henrike ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span><span>♥</span></div>
+  <header class="topbar"><a class="brand" href="#" aria-label="Tayron und Henrike Startseite"><span class="brand-heart">♥</span> T <i>+</i> H</a>
+    <nav class="tabs" aria-label="Hauptnavigation">
+      <button class="tab active" data-page="relationship">♥ <span>Unsere Beziehung</span></button>
+      <button class="tab" data-page="moments">▧ <span>Unsere schönen Momente</span></button>
+    </nav>
+    <div class="top-mark">für immer <span>♡</span></div>
+  </header>
+  <main>
+    <section id="relationship" class="page active">
+      <div class="hero">
+        <p class="eyebrow"><span></span> ZWEI HERZEN · EINE GESCHICHTE <span></span></p>
+        <h1>Tayron <em>+</em> Henrike <span class="title-heart">♥</span></h1>
+        <p class="hero-subtitle">Unsere Geschichte. Unser kleines Für-immer.</p>
+        <div class="heart-orbit" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="orbit-core">♥</span></div>
+      </div>
+      <div class="counter-panel">
+        <p class="section-kicker">SEIT DEM 4. DEZEMBER 2026</p>
+        <h2>Jeder Augenblick zählt</h2>
+        <p class="counter-caption" id="counter-caption">Unsere gemeinsame Zeit</p>
+        <div class="counter-grid" id="counter" aria-live="off">
+          <div class="time-card"><strong id="years">0</strong><span>Jahre</span></div>
+          <div class="time-card"><strong id="months">0</strong><span>Monate</span></div>
+          <div class="time-card"><strong id="weeks">0</strong><span>Wochen</span></div>
+          <div class="time-card"><strong id="days">0</strong><span>Tage</span></div>
+          <div class="time-card"><strong id="hours">0</strong><span>Stunden</span></div>
+          <div class="time-card"><strong id="minutes">0</strong><span>Minuten</span></div>
+          <div class="time-card seconds-card"><strong id="seconds">0</strong><span>Sekunden</span></div>
+        </div>
+        <p class="since-line">und jeder davon ist ein Geschenk <span>♥</span></p>
+      </div>
+      <article class="love-note"><span class="note-quote">“</span><p>Seit dem 4. Dezember 2026 um 00:00 Uhr schreiben wir unsere eigene Geschichte. Jeder gemeinsame Moment macht sie schöner. Und egal, wie viele Tage, Wochen, Monate oder Jahre vergehen – unsere Erinnerungen bleiben etwas ganz Besonderes.</p><span class="note-heart">♥</span></article>
+      <footer class="page-footer">Mit Liebe gemacht für Tayron & Henrike <span>♥</span></footer>
+    </section>
+
+    <section id="moments" class="page">
+      <div class="gallery-heading"><p class="eyebrow"><span></span> UNSERE ERINNERUNGEN <span></span></p><h1>Unsere schönen <em>Momente</em> <span class="title-heart">♥</span></h1><p class="hero-subtitle">Jedes Bild erzählt eine Geschichte, die wir gemeinsam erlebt haben.</p></div>
+      <section class="upload-panel">
+        <div class="upload-copy"><span class="upload-icon">＋</span><div><h2>Ein Moment für immer</h2><p>Lade eure Lieblingsfotos hoch und sammelt eure Erinnerungen an einem Ort.</p></div></div>
+        <div class="auth-row" id="auth-row"><input id="email" type="email" autocomplete="email" placeholder="E-Mail-Adresse für den privaten Zugang"><button id="login-btn" class="outline-button">Anmeldelink senden</button></div>
+        <div class="auth-status" id="auth-status" role="status">Für private Fotos bitte mit eurem Supabase-Konto anmelden.</div>
+        <label class="upload-button" for="photo-input" id="upload-label">♥ <span>Fotos auswählen</span><small>Mehrere Bilder möglich</small></label>
+        <input id="photo-input" type="file" accept="image/*" multiple hidden disabled>
+        <p class="upload-hint">Deine Bilder bleiben in einem privaten Cloud-Speicher. Nur angemeldete Mitglieder können sie sehen.</p>
+      </section>
+      <div class="gallery-toolbar"><div><p class="section-kicker">FÜR IMMER FESTGEHALTEN</p><h2>Unsere Galerie</h2></div><span id="photo-count">0 Erinnerungen</span></div>
+      <div id="gallery" class="gallery-grid"><div class="empty-state"><span class="empty-heart">♡</span><h3>Hier beginnt unsere Bildergeschichte</h3><p>Melde dich an und lade eure ersten gemeinsamen Erinnerungen hoch.</p></div></div>
+      <footer class="page-footer">Jede Erinnerung gehört in unser Herz <span>♥</span></footer>
+    </section>
+  </main>
+  <div class="lightbox" id="lightbox" aria-hidden="true"><button class="lightbox-close" id="lightbox-close" aria-label="Schließen">×</button><img id="lightbox-image" alt="Vergrößerte gemeinsame Erinnerung"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="./app.js"></script>
+</body></html>
