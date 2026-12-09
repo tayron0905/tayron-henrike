@@ -58,21 +58,28 @@ function updateUploadAccess(){
   $("upload-label").classList.toggle("disabled",!allowed);
   $("upload-label").querySelector("span").textContent=allowed?"Fotos auswählen":(currentUser?"Nur Tayron und Henrike dürfen Fotos hochladen":"Zum Hochladen anmelden");
 }
-let lastRequestedEmail = "";
-async function requestLoginLink(){
+async function requestPasswordLogin(){
   if(!supabase){setAuthStatus("Der private Zugang ist noch nicht eingerichtet.");return;}
-  const email=$("email").value.trim().toLowerCase();
-  if(!email){setAuthStatus("Bitte gib zuerst eure E-Mail-Adresse ein.");return;}
-  if(!ALLOWED_UPLOAD_EMAILS.includes(email)){lastRequestedEmail="";setAuthStatus("Diese E-Mail-Adresse ist nicht freigeschaltet. Bitte eine der beiden erlaubten Adressen eingeben.");return;}
-  if(email===lastRequestedEmail)return;
-  lastRequestedEmail=email;
-  setAuthStatus("Anmeldelink wird angefordert …");
-  const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split("#")[0]}});
-  if(error){lastRequestedEmail="";setAuthStatus("Fehler: "+error.message);}
-  else setAuthStatus("Anmeldelink wurde an "+email+" gesendet. Bitte öffne die E-Mail und klicke auf den Link.");
+  const password=$("password").value;
+  if(!password){setAuthStatus("Bitte gib das gemeinsame Passwort ein.");return;}
+  setAuthStatus("Anmeldung wird geprüft …");
+  const {data,error}=await supabase.functions.invoke("password-login",{body:{password}});
+  if(error||!data?.email||!data?.token_hash){
+    setAuthStatus("Anmeldung fehlgeschlagen. Bitte prüfe das Passwort oder versuche es später erneut.");
+    return;
+  }
+  const {data:authData,error:verifyError}=await supabase.auth.verifyOtp({email:data.email,token:data.token_hash,type:"magiclink"});
+  if(verifyError||!authData?.session){
+    setAuthStatus("Anmeldung fehlgeschlagen. Bitte versuche es erneut.");
+    return;
+  }
+  currentUser=authData.user;
+  updateUploadAccess();
+  setAuthStatus("Erfolgreich angemeldet. Ihr könnt jetzt Fotos hochladen ♥");
+  await loadPhotos();
 }
-$("email-confirm").addEventListener("click",requestLoginLink);
-$("email").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();requestLoginLink();}});
+$("password-confirm").addEventListener("click",requestPasswordLogin);
+$("password").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();requestPasswordLogin();}});
 async function loadPhotos(){
   if(!supabase||!currentUser)return;
   const {data,error}=await supabase.from("memories").select("id,storage_path,title,created_at").order("created_at",{ascending:false});
