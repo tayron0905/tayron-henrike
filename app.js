@@ -2,11 +2,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabaseClient.js";
 
 const start = new Date(2026, 11, 4, 0, 0, 0);
+const ALLOWED_UPLOAD_EMAILS = ["tayrondrankiewicz0905@gmail.com", "henrikeschluer0512@gmail.com"];
 const $ = (id) => document.getElementById(id);
 const configured = !SUPABASE_URL.includes("DEIN-PROJEKT") && !SUPABASE_PUBLISHABLE_KEY.includes("DEIN_");
 const supabase = configured ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
 let currentUser = null;
 let photoUrls = [];
+
+function canUpload() {
+  return !!currentUser && ALLOWED_UPLOAD_EMAILS.includes((currentUser.email || "").toLowerCase());
+}
 
 document.querySelectorAll(".tab").forEach(button => button.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b === button));
@@ -14,12 +19,10 @@ document.querySelectorAll(".tab").forEach(button => button.addEventListener("cli
 }));
 
 function addMonths(date, amount) {
-  const d = new Date(date);
-  const day = d.getDate();
+  const d = new Date(date); const day = d.getDate();
   d.setDate(1); d.setMonth(d.getMonth() + amount);
   const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  d.setDate(Math.min(day, last));
-  return d;
+  d.setDate(Math.min(day, last)); return d;
 }
 function updateCounter() {
   const now = new Date();
@@ -28,7 +31,7 @@ function updateCounter() {
     const values = {years:0,months:0,weeks:Math.floor(diff/604800000),days:Math.floor(diff/86400000)%7,hours:Math.floor(diff/3600000)%24,minutes:Math.floor(diff/60000)%60,seconds:Math.floor(diff/1000)%60};
     Object.entries(values).forEach(([key,value]) => $(key).textContent = value);
     $("counter-caption").textContent = "Der Countdown bis zu unserem gemeinsamen Start";
-    $("since-line").textContent = "Bis zu unserem ersten gemeinsamen Kapitel ♥";
+    const sinceLine = document.querySelector(".since-line"); if (sinceLine) sinceLine.textContent = "Bis zu unserem ersten gemeinsamen Kapitel ♥";
     return;
   }
   let years = now.getFullYear() - start.getFullYear();
@@ -37,8 +40,7 @@ function updateCounter() {
   let months = (now.getFullYear()-cursor.getFullYear())*12 + now.getMonth()-cursor.getMonth();
   if (addMonths(cursor, months) > now) months--;
   cursor = addMonths(cursor, months);
-  const rest = now - cursor;
-  const days = Math.floor(rest / 86400000);
+  const rest = now - cursor; const days = Math.floor(rest / 86400000);
   const values = {years,months,weeks:Math.floor(days/7),days:days%7,hours:Math.floor(rest/3600000)%24,minutes:Math.floor(rest/60000)%60,seconds:Math.floor(rest/1000)%60};
   Object.entries(values).forEach(([key,value]) => $(key).textContent = value);
   $("counter-caption").textContent = "Unsere gemeinsame Zeit – und sie wächst jede Sekunde";
@@ -51,15 +53,16 @@ function toast(message) {
 }
 function setAuthStatus(message){$("auth-status").textContent=message;}
 function updateUploadAccess(){
-  const allowed=!!currentUser && !!supabase;
+  const allowed=canUpload() && !!supabase;
   $("photo-input").disabled=!allowed;
   $("upload-label").classList.toggle("disabled",!allowed);
-  $("upload-label").querySelector("span").textContent=allowed?"Fotos auswählen":"Zum Hochladen anmelden";
+  $("upload-label").querySelector("span").textContent=allowed?"Fotos auswählen":(currentUser?"Nur Tayron und Henrike dürfen Fotos hochladen":"Zum Hochladen anmelden");
 }
 $("login-btn").addEventListener("click",async()=>{
   if(!supabase){toast("Bitte zuerst die Supabase-Zugangsdaten eintragen.");return;}
-  const email=$("email").value.trim();
+  const email=$("email").value.trim().toLowerCase();
   if(!email){setAuthStatus("Bitte gib zuerst eure E-Mail-Adresse ein.");return;}
+  if(!ALLOWED_UPLOAD_EMAILS.includes(email)){setAuthStatus("Diese E-Mail-Adresse ist nicht für Foto-Uploads freigeschaltet.");return;}
   const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split("#")[0]}});
   setAuthStatus(error?error.message:"Anmeldelink gesendet! Öffne die E-Mail auf diesem Gerät.");
 });
@@ -67,8 +70,7 @@ async function loadPhotos(){
   if(!supabase||!currentUser)return;
   const {data,error}=await supabase.from("memories").select("id,storage_path,title,created_at").order("created_at",{ascending:false});
   if(error){setAuthStatus("Galerie konnte nicht geladen werden: "+error.message);return;}
-  photoUrls.forEach(url=>URL.revokeObjectURL(url));photoUrls=[];
-  const gallery=$("gallery");gallery.innerHTML="";
+  const gallery=$("gallery"); gallery.innerHTML="";
   if(!data?.length){gallery.innerHTML='<div class="empty-state"><span class="empty-heart">♡</span><h3>Hier beginnt unsere Bildergeschichte</h3><p>Lade eure ersten gemeinsamen Erinnerungen hoch.</p></div>';$("photo-count").textContent="0 Erinnerungen";return;}
   $("photo-count").textContent=data.length+(data.length===1?" Erinnerung":" Erinnerungen");
   for(const item of data){
@@ -87,7 +89,7 @@ $("lightbox").addEventListener("click",e=>{if(e.target===$("lightbox"))closeLigh
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox();});
 
 $("photo-input").addEventListener("change",async e=>{
-  const files=[...e.target.files];if(!files.length||!supabase||!currentUser)return;
+  const files=[...e.target.files];if(!files.length||!supabase||!canUpload())return;
   for(const file of files){
     if(!file.type.startsWith("image/"))continue;
     const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"-");
@@ -102,7 +104,7 @@ $("photo-input").addEventListener("change",async e=>{
 async function init(){
   if(!configured){setAuthStatus("Supabase ist noch nicht eingerichtet. Trage URL und Publishable Key in supabaseClient.js ein.");updateUploadAccess();return;}
   const {data:{session}}=await supabase.auth.getSession();currentUser=session?.user||null;
-  supabase.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;updateUploadAccess();if(currentUser){setAuthStatus("Angemeldet als "+currentUser.email);loadPhotos();}else{setAuthStatus("Nicht angemeldet. Melde dich an, um eure privaten Fotos zu sehen.");$("gallery").innerHTML='<div class="empty-state"><span class="empty-heart">♡</span><h3>Eure Erinnerungen warten hier</h3><p>Bitte anmelden, um die private Galerie zu öffnen.</p></div>';$("photo-count").textContent="Privat";}});
+  supabase.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;updateUploadAccess();if(currentUser){setAuthStatus("Angemeldet als "+currentUser.email);loadPhotos();}else{setAuthStatus("Nicht angemeldet. Melde dich an, um eure privaten Fotos zu sehen.");$("gallery").innerHTML='<div class="empty-state"><span class="empty-heart">♡</span><h3>Eure Erinnerungen warten hier</h3><p>Bitte anmelden, um die private Galerie zu öffnen.</p>';$("photo-count").textContent="Privat";}});
   updateUploadAccess();
   if(currentUser){setAuthStatus("Angemeldet als "+currentUser.email);await loadPhotos();}
   else{$("gallery").innerHTML='<div class="empty-state"><span class="empty-heart">♡</span><h3>Eure Erinnerungen warten hier</h3><p>Bitte anmelden, um die private Galerie zu öffnen.</p></div>';$("photo-count").textContent="Privat";}
