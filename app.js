@@ -58,14 +58,21 @@ function updateUploadAccess(){
   $("upload-label").classList.toggle("disabled",!allowed);
   $("upload-label").querySelector("span").textContent=allowed?"Fotos auswählen":(currentUser?"Nur Tayron und Henrike dürfen Fotos hochladen":"Zum Hochladen anmelden");
 }
-$("login-btn").addEventListener("click",async()=>{
-  if(!supabase){toast("Bitte zuerst die Supabase-Zugangsdaten eintragen.");return;}
+let lastRequestedEmail = "";
+async function requestLoginLink(){
+  if(!supabase){setAuthStatus("Der private Zugang ist noch nicht eingerichtet.");return;}
   const email=$("email").value.trim().toLowerCase();
   if(!email){setAuthStatus("Bitte gib zuerst eure E-Mail-Adresse ein.");return;}
-  if(!ALLOWED_UPLOAD_EMAILS.includes(email)){setAuthStatus("Diese E-Mail-Adresse ist nicht für Foto-Uploads freigeschaltet.");return;}
+  if(!ALLOWED_UPLOAD_EMAILS.includes(email)){lastRequestedEmail="";setAuthStatus("Diese E-Mail-Adresse ist nicht freigeschaltet. Bitte eine der beiden erlaubten Adressen eingeben.");return;}
+  if(email===lastRequestedEmail)return;
+  lastRequestedEmail=email;
+  setAuthStatus("Anmeldelink wird angefordert …");
   const {error}=await supabase.auth.signInWithOtp({email,options:{emailRedirectTo:location.href.split("#")[0]}});
-  setAuthStatus(error?error.message:"Anmeldelink gesendet! Öffne die E-Mail auf diesem Gerät.");
-});
+  if(error){lastRequestedEmail="";setAuthStatus("Fehler: "+error.message);}
+  else setAuthStatus("Anmeldelink wurde an "+email+" gesendet. Bitte öffne die E-Mail und klicke auf den Link.");
+}
+$("email").addEventListener("blur",requestLoginLink);
+$("email").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();requestLoginLink();$("email").blur();}});
 async function loadPhotos(){
   if(!supabase||!currentUser)return;
   const {data,error}=await supabase.from("memories").select("id,storage_path,title,created_at").order("created_at",{ascending:false});
