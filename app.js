@@ -71,8 +71,8 @@ async function requestLoginLink(){
   if(error){lastRequestedEmail="";setAuthStatus("Fehler: "+error.message);}
   else setAuthStatus("Anmeldelink wurde an "+email+" gesendet. Bitte öffne die E-Mail und klicke auf den Link.");
 }
-$("email").addEventListener("blur",requestLoginLink);
-$("email").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();requestLoginLink();$("email").blur();}});
+$("email-confirm").addEventListener("click",requestLoginLink);
+$("email").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();requestLoginLink();}});
 async function loadPhotos(){
   if(!supabase||!currentUser)return;
   const {data,error}=await supabase.from("memories").select("id,storage_path,title,created_at").order("created_at",{ascending:false});
