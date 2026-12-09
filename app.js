@@ -78,19 +78,19 @@ async function requestPasswordLogin(){
 $("password-confirm").addEventListener("click",requestPasswordLogin);
 $("password").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();requestPasswordLogin();}});
 async function loadPhotos(){
-  if(!supabase||!currentUser)return;
+  if(!supabase)return;
   const {data,error}=await supabase.from("memories").select("id,storage_path,title,created_at").order("created_at",{ascending:false});
-  if(error){setAuthStatus("Galerie konnte nicht geladen werden: "+error.message);return;}
+  if(error){$("gallery").innerHTML='<div class="empty-state"><h3>Erinnerungen konnten nicht geladen werden</h3><p>Bitte später erneut versuchen.</p></div>';$("photo-count").textContent="Nicht verfügbar";return;}
   const gallery=$("gallery"); gallery.innerHTML="";
   if(!data?.length){gallery.innerHTML='<div class="empty-state"><span class="empty-heart">♡</span><h3>Hier beginnt unsere Bildergeschichte</h3><p>Lade eure ersten gemeinsamen Erinnerungen hoch.</p></div>';$("photo-count").textContent="0 Erinnerungen";return;}
   $("photo-count").textContent=data.length+(data.length===1?" Erinnerung":" Erinnerungen");
   for(const item of data){
-    const {data:file,error:fileError}=await supabase.storage.from("couple-memories").createSignedUrl(item.storage_path,3600);
-    if(fileError)continue;
+    const {data:file}=supabase.storage.from("couple-memories").getPublicUrl(item.storage_path);
+    const photoUrl=file.publicUrl;
     const card=document.createElement("button");card.className="photo-card";card.type="button";card.setAttribute("aria-label",item.title||"Foto öffnen");
-    const img=document.createElement("img");img.src=file.signedUrl;img.alt=item.title||"Gemeinsame Erinnerung";img.loading="lazy";
+    const img=document.createElement("img");img.src=photoUrl;img.alt=item.title||"Gemeinsame Erinnerung";img.loading="lazy";
     const caption=document.createElement("span");caption.className="photo-title";caption.textContent=item.title||new Date(item.created_at).toLocaleDateString("de-DE");
-    card.append(img,caption);card.addEventListener("click",()=>openLightbox(file.signedUrl));gallery.append(card);
+    card.append(img,caption);card.addEventListener("click",()=>openLightbox(photoUrl));gallery.append(card);
   }
 }
 function openLightbox(url){$("lightbox-image").src=url;$("lightbox").classList.add("open");$("lightbox").setAttribute("aria-hidden","false");}
@@ -115,9 +115,10 @@ $("photo-input").addEventListener("change",async e=>{
 async function init(){
   if(!configured){setAuthStatus("Supabase ist noch nicht eingerichtet. Trage URL und Publishable Key in supabaseClient.js ein.");updateUploadAccess();return;}
   const {data:{session}}=await supabase.auth.getSession();currentUser=session?.user||null;
-  supabase.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;updateUploadAccess();if(currentUser){setAuthStatus("Angemeldet als "+currentUser.email);loadPhotos();}else{setAuthStatus("Nicht angemeldet. Melde dich an, um eure privaten Fotos zu sehen.");$("gallery").innerHTML='<div class="empty-state"><span class="empty-heart">♡</span><h3>Eure Erinnerungen warten hier</h3><p>Bitte anmelden, um die private Galerie zu öffnen.</p>';$("photo-count").textContent="Privat";}});
+  supabase.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;updateUploadAccess();if(currentUser){setAuthStatus("Angemeldet als "+currentUser.email);}else{setAuthStatus("Alle können die Erinnerungen ansehen. Zum Hochladen müssen Tayron oder Henrike angemeldet sein.");}});
   updateUploadAccess();
-  if(currentUser){setAuthStatus("Angemeldet als "+currentUser.email);await loadPhotos();}
-  else{$("gallery").innerHTML='<div class="empty-state"><span class="empty-heart">♡</span><h3>Eure Erinnerungen warten hier</h3><p>Bitte anmelden, um die private Galerie zu öffnen.</p></div>';$("photo-count").textContent="Privat";}
+  if(currentUser){setAuthStatus("Angemeldet als "+currentUser.email);}
+  else{setAuthStatus("Alle können die Erinnerungen ansehen. Zum Hochladen müssen Tayron oder Henrike angemeldet sein.");}
+  await loadPhotos();
 }
 init();
