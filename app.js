@@ -68,7 +68,7 @@ async function requestPasswordLogin(){
     setAuthStatus("Anmeldung fehlgeschlagen. Bitte prüfe das Passwort oder versuche es später erneut.");
     return;
   }
-  const {data:authData,error:verifyError}=await supabase.auth.verifyOtp({email:data.email,token:data.token_hash,type:"magiclink"});
+  const {data:authData,error:verifyError}=await supabase.auth.verifyOtp({token_hash:data.token_hash,type:"magiclink"});
   if(verifyError||!authData?.session){
     setAuthStatus("Anmeldung fehlgeschlagen. Bitte versuche es erneut.");
     return;
