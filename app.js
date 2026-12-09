@@ -101,16 +101,21 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox();});
 
 $("photo-input").addEventListener("change",async e=>{
   const files=[...e.target.files];if(!files.length||!supabase||!canUpload())return;
+  let uploaded=0;const errors=[];
   for(const file of files){
-    if(!file.type.startsWith("image/"))continue;
+    if(!file.type.startsWith("image/")){errors.push(file.name+": keine Bilddatei");continue;}
     const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"-");
     const path=currentUser.id+"/"+crypto.randomUUID()+"-"+safeName;
     const {error:uploadError}=await supabase.storage.from("couple-memories").upload(path,file,{contentType:file.type,upsert:false});
-    if(uploadError){toast("Upload fehlgeschlagen: "+uploadError.message);continue;}
+    if(uploadError){errors.push(file.name+": Upload fehlgeschlagen – "+uploadError.message);continue;}
     const {error:dbError}=await supabase.from("memories").insert({storage_path:path,title:file.name.replace(/\.[^.]+$/,"")});
-    if(dbError){await supabase.storage.from("couple-memories").remove([path]);toast("Speichern fehlgeschlagen: "+dbError.message);}
+    if(dbError){await supabase.storage.from("couple-memories").remove([path]);errors.push(file.name+": Eintrag konnte nicht gespeichert werden – "+dbError.message);continue;}
+    uploaded++;
   }
-  e.target.value="";await loadPhotos();toast("Deine Erinnerungen wurden gespeichert ♥");
+  e.target.value="";await loadPhotos();
+  if(errors.length){setAuthStatus((uploaded?uploaded+" Foto(s) gespeichert. ":"")+"Fehler: "+errors.join(" | "));toast(uploaded?uploaded+" Foto(s) gespeichert – einige Uploads sind fehlgeschlagen":"Upload fehlgeschlagen – Details stehen oben");}
+  else if(uploaded){toast(uploaded+" Foto(s) wurden gespeichert ♥");}
+  else{toast("Keine Bilddatei ausgewählt");}
 });
 async function init(){
   if(!configured){setAuthStatus("Supabase ist noch nicht eingerichtet. Trage URL und Publishable Key in supabaseClient.js ein.");updateUploadAccess();return;}
