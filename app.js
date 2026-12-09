@@ -60,20 +60,17 @@ function updateUploadAccess(){
 }
 async function requestPasswordLogin(){
   if(!supabase){setAuthStatus("Der private Zugang ist noch nicht eingerichtet.");return;}
+  const email=$("email").value.trim().toLowerCase();
   const password=$("password").value;
-  if(!password){setAuthStatus("Bitte gib das gemeinsame Passwort ein.");return;}
+  if(!ALLOWED_UPLOAD_EMAILS.includes(email)){setAuthStatus("Diese E-Mail-Adresse ist nicht freigeschaltet.");return;}
+  if(!password){setAuthStatus("Bitte gib dein Passwort ein.");return;}
   setAuthStatus("Anmeldung wird geprüft …");
-  const {data,error}=await supabase.functions.invoke("password-login",{body:{password}});
-  if(error||!data?.email||!data?.token_hash){
-    setAuthStatus("Anmeldung fehlgeschlagen. Bitte prüfe das Passwort oder versuche es später erneut.");
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  if(error||!data?.session){
+    setAuthStatus("Anmeldung fehlgeschlagen: E-Mail-Adresse oder Passwort ist falsch.");
     return;
   }
-  const {data:authData,error:verifyError}=await supabase.auth.verifyOtp({token_hash:data.token_hash,type:"magiclink"});
-  if(verifyError||!authData?.session){
-    setAuthStatus("Anmeldung fehlgeschlagen. Bitte versuche es erneut.");
-    return;
-  }
-  currentUser=authData.user;
+  currentUser=data.user;
   updateUploadAccess();
   setAuthStatus("Erfolgreich angemeldet. Ihr könnt jetzt Fotos hochladen ♥");
   await loadPhotos();
