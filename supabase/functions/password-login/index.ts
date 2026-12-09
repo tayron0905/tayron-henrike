@@ -26,27 +26,27 @@ Deno.serve(async (req) => {
       { auth: { autoRefreshToken: false, persistSession: false } }
     );
 
-    let { data: userData, error: userError } = await admin.auth.admin.getUserById(
-      // Find the shared gallery account by email below if no user ID is available.
-      "00000000-0000-0000-0000-000000000000"
-    );
-    if (userError || !userData?.user) {
-      const listed = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      if (listed.error) throw listed.error;
-      let user = listed.data.users.find((u) => u.email?.toLowerCase() === email);
-      if (!user) {
-        const created = await admin.auth.admin.createUser({ email, email_confirm: true, password: crypto.randomUUID() + crypto.randomUUID() });
-        if (created.error) throw created.error;
-        user = created.data.user;
-      }
-      const generated = await admin.auth.admin.generateLink({ type: "magiclink", email: user.email! });
+    const listed = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    if (listed.error) throw listed.error;
+    let user = listed.data.users.find((u) => u.email?.toLowerCase() === email);
+    if (!user) {
+      const created = await admin.auth.admin.createUser({
+        email,
+        email_confirm: true,
+        password: crypto.randomUUID() + crypto.randomUUID(),
+      });
+      if (created.error) throw created.error;
+      user = created.data.user;
+    }
+
+    const generated = await admin.auth.admin.generateLink({ type: "magiclink", email: user.email! });
       if (generated.error || !generated.data.properties?.hashed_token) throw generated.error ?? new Error("Could not generate sign-in token");
       return Response.json({ email: user.email, token_hash: generated.data.properties.hashed_token }, { headers: corsHeaders });
     }
 
-    const generated = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    const generated = await admin.auth.admin.generateLink({ type: "magiclink", email: user.email! });
     if (generated.error || !generated.data.properties?.hashed_token) throw generated.error ?? new Error("Could not generate sign-in token");
-    return Response.json({ email, token_hash: generated.data.properties.hashed_token }, { headers: corsHeaders });
+    return Response.json({ email: user.email, token_hash: generated.data.properties.hashed_token }, { headers: corsHeaders });
   } catch (error) {
     console.error("password-login error:", error);
     return Response.json({ error: "Login unavailable" }, { status: 500, headers: corsHeaders });
