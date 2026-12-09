@@ -87,10 +87,26 @@ async function loadPhotos(){
   for(const item of data){
     const {data:file}=supabase.storage.from("couple-memories").getPublicUrl(item.storage_path);
     const photoUrl=file.publicUrl;
-    const card=document.createElement("button");card.className="photo-card";card.type="button";card.setAttribute("aria-label",item.title||"Foto öffnen");
+    const card=document.createElement("div");card.className="photo-card";
     const img=document.createElement("img");img.src=photoUrl;img.alt=item.title||"Gemeinsame Erinnerung";img.loading="lazy";
     const caption=document.createElement("span");caption.className="photo-title";caption.textContent=item.title||new Date(item.created_at).toLocaleDateString("de-DE");
-    card.append(img,caption);card.addEventListener("click",()=>openLightbox(photoUrl));gallery.append(card);
+    card.append(img,caption);card.addEventListener("click",()=>openLightbox(photoUrl));
+    if(canUpload()){
+      const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.className="photo-delete";deleteButton.textContent="🗑 Foto löschen";deleteButton.setAttribute("aria-label","Foto löschen");
+      deleteButton.addEventListener("click",async event=>{
+        event.stopPropagation();
+        if(!confirm("Möchtest du dieses Foto wirklich dauerhaft löschen?"))return;
+        deleteButton.disabled=true;deleteButton.textContent="Wird gelöscht …";
+        const {error:dbError}=await supabase.from("memories").delete().eq("id",item.id);
+        if(dbError){setAuthStatus("Foto konnte nicht gelöscht werden: "+dbError.message);deleteButton.disabled=false;deleteButton.textContent="🗑 Foto löschen";return;}
+        const {error:storageError}=await supabase.storage.from("couple-memories").remove([item.storage_path]);
+        if(storageError){setAuthStatus("Foto-Eintrag gelöscht, aber die Datei konnte nicht entfernt werden: "+storageError.message);}
+        else{toast("Foto wurde gelöscht ♥");}
+        await loadPhotos();
+      });
+      card.append(deleteButton);
+    }
+    gallery.append(card);
   }
 }
 function openLightbox(url){$("lightbox-image").src=url;$("lightbox").classList.add("open");$("lightbox").setAttribute("aria-hidden","false");}
